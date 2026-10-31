@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartStock{% endblock %} - Oracle Inventory System</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-oracle: #C74634;
+            --primary-dark: #1E293B;
+            --sidebar-bg: #0F172A;
+        }
+        body {
+            background-color: #F8FAFC;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #334155;
+        }
+        #sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background-color: var(--sidebar-bg);
+            color: #F8FAFC;
+            z-index: 1000;
+            padding-top: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        #content {
+            margin-left: var(--sidebar-width);
+            padding: 30px;
+            min-height: 100vh;
+        }
+        .sidebar-brand {
+            font-size: 1.4rem;
+            font-weight: 700;
+            padding: 0 25px 20px 25px;
+            border-bottom: 1px solid #1E293B;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #FFFFFF;
+            text-decoration: none;
+        }
+        .sidebar-brand span {
+            color: #F43F5E;
+        }
+        .nav-item {
+            padding: 4px 15px;
+        }
+        .nav-link {
+            color: #94A3B8;
+            font-size: 0.95rem;
+            padding: 12px 18px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: all 0.2s ease-in-out;
+            text-decoration: none;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #FFFFFF;
+            background-color: #1E293B;
+        }
+        .nav-link.active {
+            background-color: #C74634;
+            font-weight: 600;
+        }
+        .card-stat {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+        }
+        .card-stat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .table-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+            overflow: hidden;
+        }
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+        .oracle-live-badge {
+            background-color: #10B981;
+            color: white;
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+        <a href="/" class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked text-danger"></i>
+            <div>
+                SmartStock
+                <div style="font-size: 0.7rem; color: #94A3B8; font-weight: 400;">Oracle 23ai Connected</div>
+            </div>
+        </a>
+
+        <ul class="nav flex-column mt-3">
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/live-monitor' %}active{% endif %}" href="/live-monitor">
+                    <i class="fa-solid fa-satellite-dish text-success fa-beat"></i> <strong>Live Auto-Monitor</strong>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/inventory' %}active{% endif %}" href="/inventory">
+                    <i class="fa-solid fa-warehouse"></i> Inventory & Stock
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/sales' %}active{% endif %}" href="/sales">
+                    <i class="fa-solid fa-cart-shopping"></i> Sales Orders
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/purchases' %}active{% endif %}" href="/purchases">
+                    <i class="fa-solid fa-truck-ramp-box"></i> Purchase Orders
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/low-stock' %}active{% endif %}" href="/low-stock">
+                    <i class="fa-solid fa-triangle-exclamation text-warning"></i> Low Stock Alerts
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/audit' %}active{% endif %}" href="/audit">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Stock Movement Audit
+                </a>
+            </li>
+        </ul>
+
+        <div style="position: absolute; bottom: 20px; left: 20px; right: 20px; padding: 15px; background: #1E293B; border-radius: 8px; font-size: 0.8rem; color: #94A3B8;">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+                <strong class="text-white">Database Status</strong>
+                <span class="oracle-live-badge"><i class="fa-solid fa-circle fa-xs me-1"></i> LIVE</span>
+            </div>
+            <div>Oracle 23ai (FREEPDB1)</div>
+            <div>User: <code>smartstock_admin</code></div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div id="content">
+        <!-- Toast / Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

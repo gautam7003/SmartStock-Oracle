@@ -1,0 +1,174 @@
+{% extends "layout.html" %}
+{% block title %}Live Monitor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">⚡ Automatic Live Database Monitor</h2>
+        <p class="text-muted mb-0">Continuously auto-refreshes every 3 seconds directly from Oracle Database 23ai — no queries needed!</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="badge bg-success-subtle text-success px-3 py-2 border border-success-subtle">
+            <i class="fa-solid fa-satellite-dish me-2 fa-beat"></i> Auto-Polling Oracle: <span id="poll-timer">3s</span>
+        </span>
+        <button class="btn btn-outline-secondary btn-sm" onclick="fetchLiveChanges()"><i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Now</button>
+    </div>
+</div>
+
+<!-- 3 Auto-updating cards -->
+<div class="row g-4 mb-4">
+    <!-- 1. Real-time Sales stream -->
+    <div class="col-lg-6">
+        <div class="table-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-primary"><i class="fa-solid fa-cart-shopping me-2"></i> Recent Orders in Oracle (Table: <code>SALES</code>)</h5>
+                <span class="badge bg-primary-subtle text-primary" id="sales-badge">Live</span>
+            </div>
+            <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Time</th>
+                            <th class="text-end">Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="live-sales-body">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Live Inventory Stock Balances -->
+    <div class="col-lg-6">
+        <div class="table-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-success"><i class="fa-solid fa-boxes-stacked me-2"></i> Live Stock Balance (Table: <code>INVENTORY</code>)</h5>
+                <span class="badge bg-success-subtle text-success">Auto-Updating</span>
+            </div>
+            <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Stock On-Hand</th>
+                            <th class="text-end">Unit Price</th>
+                            <th>Health</th>
+                        </tr>
+                    </thead>
+                    <tbody id="live-stock-body">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Audit Movements Stream -->
+<div class="row g-4">
+    <div class="col-12">
+        <div class="table-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-shield-halved me-2 text-danger"></i> Live Audit Feed (Table: <code>STOCK_MOVEMENTS</code>)</h5>
+                <small class="text-muted">Every insert, deduction, and edit logs here in real-time</small>
+            </div>
+            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th>Log ID</th>
+                            <th>Time</th>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th class="text-end">Quantity</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody id="live-audit-body">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auto-refresh Script -->
+<script>
+    let countdown = 3;
+
+    async function fetchLiveChanges() {
+        try {
+            const res = await fetch('/api/live-stream');
+            const data = await res.json();
+
+            // 1. Populate Sales
+            const salesTbody = document.getElementById('live-sales-body');
+            salesTbody.innerHTML = data.sales.map(s => `
+                <tr>
+                    <td class="fw-bold text-primary">#${s.sale_id}</td>
+                    <td class="fw-semibold">${s.customer_name}</td>
+                    <td class="text-muted small">${s.sale_date}</td>
+                    <td class="text-end fw-bold">₹${parseFloat(s.total_amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                    <td><span class="badge bg-success-subtle text-success status-badge">${s.sale_status}</span></td>
+                </tr>
+            `).join('');
+
+            // 2. Populate Stock
+            const stockTbody = document.getElementById('live-stock-body');
+            stockTbody.innerHTML = data.inventory.map(i => {
+                const badgeClass = i.stock === 0 ? 'bg-danger text-white' : (i.stock <= i.reorder ? 'bg-warning text-dark' : 'bg-success-subtle text-success');
+                const badgeText = i.stock === 0 ? 'OUT OF STOCK' : (i.stock <= i.reorder ? 'LOW STOCK' : 'OPTIMAL');
+                return `
+                    <tr>
+                        <td class="fw-semibold">${i.product_name}</td>
+                        <td class="text-end fw-bold fs-6">${i.stock}</td>
+                        <td class="text-end text-muted">₹${parseFloat(i.unit_price).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                        <td><span class="badge ${badgeClass} status-badge">${badgeText}</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 3. Populate Audit
+            const auditTbody = document.getElementById('live-audit-body');
+            auditTbody.innerHTML = data.movements.map(m => {
+                const color = (m.type === 'SALE' || m.type === 'DAMAGE') ? 'text-danger' : 'text-success';
+                const sign = (m.type === 'SALE' || m.type === 'DAMAGE') ? '-' : '+';
+                return `
+                    <tr>
+                        <td class="fw-bold text-muted">#${m.movement_id}</td>
+                        <td class="text-muted small">${m.movement_date}</td>
+                        <td class="fw-semibold">${m.product_name}</td>
+                        <td><span class="badge bg-light text-dark border">${m.type}</span></td>
+                        <td class="text-end fw-bold ${color}">${sign}${m.quantity}</td>
+                        <td class="small text-muted">${m.description}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            countdown = 3;
+        } catch (err) {
+            console.error("Error fetching live updates:", err);
+        }
+    }
+
+    // Initial load
+    fetchLiveChanges();
+
+    // Loop timer every second to show countdown, and refresh every 3 seconds
+    setInterval(() => {
+        countdown--;
+        if (countdown <= 0) {
+            document.getElementById('poll-timer').innerText = "Updating...";
+            fetchLiveChanges();
+        } else {
+            document.getElementById('poll-timer').innerText = countdown + "s";
+        }
+    }, 1000);
+</script>
+{% endblock %}

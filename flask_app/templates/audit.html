@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+{% block title %}Stock Audit{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Stock Movement Audit Trail</h2>
+        <p class="text-muted mb-0">Append-only chronological audit ledger queried from Oracle table <code>STOCK_MOVEMENTS</code></p>
+    </div>
+    <span class="badge bg-dark px-3 py-2"><i class="fa-solid fa-shield-halved me-1 text-success"></i> Tamper-Proof Audit</span>
+</div>
+
+<div class="table-card p-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Movement ID</th>
+                    <th>Timestamp</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th class="text-end">Impact Quantity</th>
+                    <th>Ref ID</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movements %}
+                <tr>
+                    <td class="fw-bold text-muted">#{{ m[0] }}</td>
+                    <td class="text-muted small">{{ m[1].strftime('%Y-%m-%d %H:%M:%S') if m[1] else '-' }}</td>
+                    <td class="fw-semibold text-dark">{{ m[2] }}</td>
+                    <td><span class="badge bg-light text-muted border">{{ m[3] }}</span></td>
+                    <td>
+                        {% if m[4] == 'PURCHASE' %}
+                            <span class="badge bg-success-subtle text-success status-badge"><i class="fa-solid fa-arrow-down me-1"></i> PURCHASE</span>
+                        {% elif m[4] == 'SALE' %}
+                            <span class="badge bg-primary-subtle text-primary status-badge"><i class="fa-solid fa-arrow-up me-1"></i> SALE</span>
+                        {% elif m[4] == 'DAMAGE' %}
+                            <span class="badge bg-danger-subtle text-danger status-badge"><i class="fa-solid fa-xmark me-1"></i> DAMAGE</span>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning status-badge"><i class="fa-solid fa-sliders me-1"></i> ADJUSTMENT</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-bold fs-6">
+                        {% if m[4] in ['SALE', 'DAMAGE'] %}
+                            <span class="text-danger">-{{ m[5] }}</span>
+                        {% else %}
+                            <span class="text-success">+{{ m[5] }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ m[6] or '-' }}</td>
+                    <td class="small">{{ m[7] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "layout.html" %}
+{% block title %}Inventory{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Products & Real-Time Inventory</h2>
+        <p class="text-muted mb-0">Changes made here execute PL/SQL procedures and commit directly into Oracle Database</p>
+    </div>
+    <div>
+        <button class="btn btn-outline-primary me-2" data-bs-toggle="modal" data-bs-target="#modalAdjustStock"><i class="fa-solid fa-pen-to-square me-2"></i> Update Stock</button>
+        <button class="btn btn-outline-success me-2" data-bs-toggle="modal" data-bs-target="#modalUpdatePrice"><i class="fa-solid fa-tag me-2"></i> Update Price</button>
+        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modalAddProduct"><i class="fa-solid fa-plus me-2"></i> Add Product</button>
+    </div>
+</div>
+
+<div class="table-card p-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th class="text-end">On-Hand Stock</th>
+                    <th class="text-end">Reorder Level</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-end">Unit Cost</th>
+                    <th>Status</th>
+                    <th>Last Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td class="fw-bold text-muted">#{{ p[0] }}</td>
+                    <td class="fw-bold text-dark">{{ p[1] }}</td>
+                    <td><span class="badge bg-secondary-subtle text-secondary">{{ p[2] }}</span></td>
+                    <td class="text-end fw-bold fs-6 {% if p[3] == 0 %}text-danger{% elif p[3] <= p[4] %}text-warning{% else %}text-success{% endif %}">
+                        {{ p[3] }}
+                    </td>
+                    <td class="text-end text-muted">{{ p[4] }}</td>
+                    <td class="text-end fw-semibold">₹{{ "{:,.2f}".format(p[5]) }}</td>
+                    <td class="text-end text-muted">₹{{ "{:,.2f}".format(p[6]) }}</td>
+                    <td>
+                        {% if p[7] == 'OUT_OF_STOCK' %}
+                            <span class="badge bg-danger-subtle text-danger status-badge">OUT OF STOCK</span>
+                        {% elif p[7] == 'LOW_STOCK' %}
+                            <span class="badge bg-warning-subtle text-warning status-badge">LOW STOCK</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success status-badge">OPTIMAL</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ p[8].strftime('%Y-%m-%d %H:%M') if p[8] else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL 1: ADJUST STOCK -->
+<div class="modal fade" id="modalAdjustStock" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/update-stock" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square text-primary me-2"></i> Adjust Physical Stock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select Product</label>
+                        <select name="product_id" class="form-select" required>
+                            {% for p in products %}
+                            <option value="{{ p[0] }}">{{ p[1] }} (Current: {{ p[3] }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">New Available Quantity</label>
+                        <input type="number" name="new_quantity" class="form-control" min="0" max="10000" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Audit Reason</label>
+                        <input type="text" name="reason" class="form-control" value="Physical count audit adjustment">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update in Oracle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: UPDATE PRICING -->
+<div class="modal fade" id="modalUpdatePrice" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/update-price" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-tag text-success me-2"></i> Update Product Pricing</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select Product</label>
+                        <select name="product_id" class="form-select" required>
+                            {% for p in products %}
+                            <option value="{{ p[0] }}">{{ p[1] }} (Price: ₹{{ p[5] }} | Cost: ₹{{ p[6] }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label class="form-label fw-semibold">New Selling Price (₹)</label>
+                            <input type="number" step="0.01" name="new_price" class="form-control" min="0" required>
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-semibold">New Unit Cost (₹)</label>
+                            <input type="number" step="0.01" name="new_cost" class="form-control" min="0" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Update Price in Oracle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: ADD PRODUCT -->
+<div class="modal fade" id="modalAddProduct" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/add-product" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-plus text-danger me-2"></i> Onboard New Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Product Title</label>
+                        <input type="text" name="product_name" class="form-control" required placeholder="e.g. Wireless Ergonomic Mouse">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Category</label>
+                        <select name="category_id" class="form-select" required>
+                            {% for c in categories %}
+                            <option value="{{ c[0] }}">{{ c[1] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label class="form-label fw-semibold">Retail Price (₹)</label>
+                            <input type="number" step="0.01" name="unit_price" class="form-control" required value="2499.00">
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-semibold">Unit Cost (₹)</label>
+                            <input type="number" step="0.01" name="unit_cost" class="form-control" required value="1600.00">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label class="form-label fw-semibold">Reorder Threshold</label>
+                            <input type="number" name="reorder_level" class="form-control" required value="10">
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-semibold">Initial On-hand Stock</label>
+                            <input type="number" name="initial_stock" class="form-control" required value="25">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Create in Oracle Database</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

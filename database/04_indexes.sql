@@ -1,0 +1,40 @@
+-- ============================================================================
+-- SCRIPT: 04_indexes.sql
+-- PROJECT: SmartStock - Oracle Inventory Management System
+-- PURPOSE: B-Tree & Functional Performance Optimization Indexes
+-- COMPATIBILITY: Oracle Database 19c / 21c / 23ai
+-- ============================================================================
+
+-- Note: Oracle automatically indexes Primary Key and Unique constraints.
+-- Below indexes optimize Foreign Key joins, range filtering, and aggregation queries.
+
+-- 1. Foreign Key joins on PRODUCTS & category filtering
+CREATE INDEX IDX_PROD_CATEGORY ON PRODUCTS(CATEGORY_ID);
+CREATE INDEX IDX_PROD_STATUS ON PRODUCTS(PRODUCT_STATUS);
+
+-- 2. Low-stock search optimization on INVENTORY
+-- (Note: PRODUCT_ID is already uniquely indexed by UQ_INVENTORY_PRODUCT)
+CREATE INDEX IDX_INV_QTY ON INVENTORY(QUANTITY_AVAILABLE);
+
+-- 3. Temporal and Supplier lookups on PURCHASES
+CREATE INDEX IDX_PURCH_SUPPLIER ON PURCHASES(SUPPLIER_ID);
+CREATE INDEX IDX_PURCH_DATE ON PURCHASES(PURCHASE_DATE);
+CREATE INDEX IDX_PURCH_STATUS ON PURCHASES(PURCHASE_STATUS);
+
+-- 4. Foreign Key joins on PURCHASE_ITEMS
+CREATE INDEX IDX_PITEMS_PURCHASE ON PURCHASE_ITEMS(PURCHASE_ID);
+CREATE INDEX IDX_PITEMS_PRODUCT ON PURCHASE_ITEMS(PRODUCT_ID);
+
+-- 5. Temporal and Client lookups on SALES
+CREATE INDEX IDX_SALES_DATE ON SALES(SALE_DATE);
+CREATE INDEX IDX_SALES_STATUS ON SALES(SALE_STATUS);
+CREATE INDEX IDX_SALES_PAYMENT ON SALES(PAYMENT_METHOD);
+
+-- 6. Foreign Key joins on SALES_ITEMS
+CREATE INDEX IDX_SITEMS_SALE ON SALES_ITEMS(SALE_ID);
+CREATE INDEX IDX_SITEMS_PRODUCT ON SALES_ITEMS(PRODUCT_ID);
+
+-- 7. Audit trail filtering on STOCK_MOVEMENTS
+CREATE INDEX IDX_SMOVE_PROD_DATE ON STOCK_MOVEMENTS(PRODUCT_ID, MOVEMENT_DATE);
+CREATE INDEX IDX_SMOVE_TYPE ON STOCK_MOVEMENTS(MOVEMENT_TYPE);
+CREATE INDEX IDX_SMOVE_REF ON STOCK_MOVEMENTS(REFERENCE_ID);

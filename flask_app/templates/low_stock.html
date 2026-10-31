@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% block title %}Low Stock Alerts{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Reorder Threshold Alerts</h2>
+        <p class="text-muted mb-0">Queried dynamically from Oracle database view <code>VW_LOW_STOCK_PRODUCTS</code></p>
+    </div>
+    <a href="/purchases" class="btn btn-outline-success"><i class="fa-solid fa-truck-ramp-box me-2"></i> Create Procurement Order</a>
+</div>
+
+{% if not alerts %}
+<div class="alert alert-success d-flex align-items-center" role="alert">
+    <i class="fa-solid fa-circle-check fs-4 me-3"></i>
+    <div>
+        <strong>Inventory Health is Optimal!</strong> All catalog items are currently above their minimum safety reorder levels.
+    </div>
+</div>
+{% else %}
+<div class="table-card p-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Product Title</th>
+                    <th>Category</th>
+                    <th class="text-end">On-Hand Stock</th>
+                    <th class="text-end">Reorder Level</th>
+                    <th class="text-end">Stock Deficit</th>
+                    <th class="text-end">Recommended Restock</th>
+                    <th class="text-end">Est. Procurement Budget</th>
+                    <th>Alert Severity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in alerts %}
+                <tr>
+                    <td class="fw-bold text-muted">#{{ a[0] }}</td>
+                    <td class="fw-bold text-dark">{{ a[1] }}</td>
+                    <td><span class="badge bg-light text-muted border">{{ a[2] }}</span></td>
+                    <td class="text-end fw-bold fs-6 text-danger">{{ a[3] }}</td>
+                    <td class="text-end text-muted">{{ a[4] }}</td>
+                    <td class="text-end text-danger fw-semibold">{{ a[5] }}</td>
+                    <td class="text-end text-primary fw-bold">{{ a[6] }}</td>
+                    <td class="text-end fw-bold">₹{{ "{:,.2f}".format(a[7]) }}</td>
+                    <td>
+                        {% if 'CRITICAL' in a[8] %}
+                            <span class="badge bg-danger text-white status-badge"><i class="fa-solid fa-ban me-1"></i> CRITICAL STOCKOUT</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark status-badge"><i class="fa-solid fa-triangle-exclamation me-1"></i> BELOW THRESHOLD</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
